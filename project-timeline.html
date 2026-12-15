@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acrytech Solution</title>
+<style>
+  :root {
+    --bg: #f3f5f8; --card: #fff; --ink: #1b2232; --muted: #687083; --line: #e2e6ec; --head: #f5f7fa;
+    --brand: #12284a; --brand-2: #1c3a66;
+    --accent: #2457c5; --ok: #1f8a4c; --ok-bg: #e5f4ea; --late: #c23a2b; --late-bg: #fbe7e4;
+    --pend: #9a6b00; --pend-bg: #fdf3d8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  h1, h2, h3 { margin: 0; }
+
+  /* Top bar */
+  .topbar { position: sticky; top: 0; z-index: 20; background: var(--brand); color: #fff; display: flex; align-items: center; gap: 24px; padding: 0 16px; height: 58px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo { width: 34px; height: 34px; border-radius: 8px; background: #fff; color: var(--brand); display: grid; place-items: center; font-weight: 800; font-size: 14px; letter-spacing: .5px; flex: none; }
+  .brand h1 { font-size: 17px; line-height: 1.15; white-space: nowrap; }
+  .brand small { display: block; font-size: 11px; color: #b7c4da; font-weight: 400; }
+  .tabs { display: flex; gap: 4px; height: 100%; }
+  .tabs a { display: flex; align-items: center; padding: 0 16px; color: #c3cee0; text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; }
+  .tabs a:hover { color: #fff; background: var(--brand-2); }
+  .tabs a.active { color: #fff; border-bottom-color: #5d9bff; }
+  .tabs a:focus-visible { outline: 2px solid #5d9bff; outline-offset: -2px; }
+  .today-chip { margin-left: auto; font-size: 12px; color: #c3cee0; white-space: nowrap; }
+
+  /* Page frame */
+  main { padding: 18px 16px 40px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .page-head h2 { font-size: 20px; }
+  .page-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 7px 13px; border-radius: 6px; cursor: pointer; }
+  button:hover { border-color: #c5cad3; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #1d4aab; }
+  button.link { border: 0; background: none; color: var(--muted); padding: 7px 6px; text-decoration: underline; text-underline-offset: 2px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card > h3 { font-size: 15px; margin-bottom: 4px; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; }
+  .stat:nth-child(2) { border-left-color: var(--ok); }
+  .stat:nth-child(3) { border-left-color: var(--late); }
+  .stat:nth-child(4) { border-left-color: #f0a020; }
+  .stat:nth-child(5) { border-left-color: var(--brand); }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { color: var(--muted); font-size: 12px; }
+
+  /* Projects table */
+  .card.flush { padding: 0; overflow: hidden; }
+  .table-scroll { overflow: auto; }
+  #page-projects .table-scroll { max-height: calc(100vh - 250px); }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  table.grid { min-width: 1700px; }
+  th, td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; text-align: left; vertical-align: middle; }
+  th { background: var(--head); font-weight: 600; font-size: 12px; padding: 8px; white-space: nowrap; }
+  table.grid thead { position: sticky; top: 0; z-index: 3; }
+  table.grid thead tr.group th { background: #e9edf3; text-align: center; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); padding: 6px 8px; }
+  table.grid tbody tr:hover td { background: #f8faff; }
+  table.grid td, table.grid th { background-clip: padding-box; }
+  table.grid tbody td { background: #fff; }
+  .sticky-1 { position: sticky; left: 0; z-index: 2; }
+  .sticky-2 { position: sticky; left: 48px; z-index: 2; box-shadow: 2px 0 0 var(--line); }
+  thead .sticky-1, thead .sticky-2 { z-index: 4; }
+  .grp-start { border-left: 2px solid #cfd6e1; }
+  td input { width: 100%; border: 0; background: transparent; padding: 8px; font: inherit; color: inherit; }
+  td input:focus, td select:focus { background: #eef4ff; }
+  td.num { text-align: center; padding: 8px; width: 48px; min-width: 48px; color: var(--muted); }
+  td.co input { font-weight: 600; min-width: 150px; }
+  td.status { padding: 6px 8px; white-space: nowrap; }
+  td.del { width: 40px; text-align: center; }
+  td.del button { border: 0; background: none; color: var(--muted); padding: 4px 8px; }
+  td.del button:hover { color: var(--late); }
+  td select { width: 100%; min-width: 100px; border: 0; background: transparent; padding: 8px 4px; font: inherit; }
+  td.lead { padding: 8px; white-space: nowrap; color: var(--ink); }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .ontime { background: var(--ok-bg); color: var(--ok); }
+  .late { background: var(--late-bg); color: var(--late); }
+  .pending { background: var(--pend-bg); color: var(--pend); }
+  .sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Gantt */
+  .gantt { position: relative; }
+  .g-head, .g-row { display: grid; grid-template-columns: 180px 1fr; align-items: center; }
+  .g-head .g-track { height: 28px; border-bottom: 1px solid var(--line); }
+  .g-row { min-height: 64px; border-bottom: 1px solid var(--line); }
+  .g-name { font-weight: 600; padding-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-name small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .g-name small.due.soon { color: var(--pend); font-weight: 600; }
+  .g-name small.due.over { color: var(--late); font-weight: 600; }
+  .g-track { position: relative; height: 60px; }
+  .g-tick { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #e8eaee; font-size: 11px; color: var(--muted); padding-left: 3px; }
+  .g-head .g-tick { border-left: 1px solid var(--line); padding-top: 6px; }
+  .g-bar { position: absolute; height: 14px; border-radius: 3px; font-size: 10px; line-height: 14px; color: #fff; padding-left: 5px; overflow: hidden; white-space: nowrap; }
+  .g-bar.del { top: 13px; background: #3b6fd8; }
+  .g-bar.mfg { top: 33px; background: #2e9b5c; }
+  .g-bar.over { background: var(--late); padding-left: 3px; }
+  .g-bar.over.del { top: 13px; } .g-bar.over.mfg { top: 33px; }
+  .g-mark { position: absolute; top: 8px; width: 0; height: 44px; border-left: 2px solid; }
+  .g-mark.exp { border-color: var(--accent); }
+  .g-mark.act.ontime { border-color: var(--ok); }
+  .g-mark.act.late { border-color: var(--late); }
+  .g-dot { position: absolute; top: -5px; left: -6px; width: 10px; height: 10px; border-radius: 50%; }
+  .g-today { position: absolute; top: 0; bottom: 0; border-left: 2px solid #f0a020; z-index: 2; pointer-events: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
+  .empty { color: var(--muted); padding: 16px 0; }
+
+  /* Team page */
+  .team-grid { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .team-grid .card { margin-bottom: 0; }
+  .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 14px; }
+  .calc label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .calc label.wide { grid-column: 1 / -1; }
+  .calc label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 400; }
+  .calc input[type=text], .calc input[type=date], .calc input[type=number] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; width: 100%; color: var(--ink); font-weight: 400; }
+  .answer { background: #eef3ff; border: 1px solid #c8d6f7; border-radius: 8px; padding: 12px 14px; }
+  .answer .label { font-size: 12px; color: var(--muted); }
+  .answer b.big { display: block; font-size: 22px; color: var(--accent); margin: 2px 0; }
+  .answer .why { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  table.mini td { padding: 8px; }
+  table.mini th:first-child, table.mini td:first-child { border-left: 1px solid var(--line); }
+  table.mini thead th { border-top: 1px solid var(--line); }
+  table.mini tr.best td { background: #f0f6ff; font-weight: 600; }
+  table.mini button { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+  .leadname { color: var(--muted); font-weight: 400; }
+  .teams { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .team { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .team input { font: inherit; font-weight: 600; border: 0; padding: 2px 0; width: 100%; background: transparent; color: var(--ink); }
+  .team input:focus { background: #f0f5ff; }
+  .team input.lead { font-weight: 400; font-size: 13px; border-bottom: 1px dashed var(--line); margin-top: 2px; }
+  .team input.lead::placeholder { color: #9aa1ad; }
+  .team .when { font-size: 13px; margin-top: 6px; }
+  .free { color: var(--ok); font-weight: 600; }
+  .busy { color: var(--pend); font-weight: 600; }
+  .section-gap { margin-top: 16px; }
+
+  /* More menu */
+  .menu { position: relative; }
+  .menu summary { list-style: none; cursor: pointer; border: 1px solid var(--line); background: var(--card); padding: 7px 13px; border-radius: 6px; }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .menu[open] summary { border-color: #c5cad3; }
+  .menu .items { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(20,30,50,.12); padding: 4px; min-width: 210px; }
+  .menu .items button { display: block; width: 100%; text-align: left; border: 0; padding: 8px 10px; border-radius: 5px; }
+  .menu .items button:hover { background: #f1f4f9; }
+  .menu .items small { display: block; color: var(--muted); font-size: 11px; }
+
+  /* Alert strip */
+  .alerts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .alerts:empty { display: none; }
+  .alert { display: flex; align-items: center; gap: 8px; border: 1px solid; border-radius: 8px; padding: 7px 12px; font-size: 13px; background: #fff; max-width: 100%; }
+  .alert b { white-space: nowrap; }
+  .alert .names { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+  .alert.red { border-color: #efc2bc; background: var(--late-bg); color: var(--late); }
+  .alert.amber { border-color: #efd99a; background: var(--pend-bg); color: var(--pend); }
+  .alert.green { border-color: #b9dfc6; background: var(--ok-bg); color: var(--ok); }
+  .alert.grey { border-color: var(--line); color: var(--muted); }
+  .alert button { padding: 3px 10px; font-size: 12px; }
+
+  /* Holidays */
+  .hol-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+  .hol-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .hol-form input { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; font-weight: 400; color: var(--ink); }
+  .hol-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hol { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; }
+  .hol.past { opacity: .55; }
+  .hol button { border: 0; background: none; color: var(--muted); padding: 0 6px; font-size: 14px; }
+  .hol button:hover { color: var(--late); }
+
+  @media (max-width: 1100px) {
+    .team-grid { grid-template-columns: 1fr; }
+    .teams { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+    .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  }
+  @media (max-width: 700px) {
+    .topbar { height: auto; flex-wrap: wrap; padding: 10px 12px 0; gap: 8px; }
+    .tabs { width: 100%; height: 42px; }
+    .today-chip { display: none; }
+    .g-head, .g-row { grid-template-columns: 110px 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    .topbar { position: static; }
+    .actions, td.del, .tabs, .today-chip { display: none; }
+    #page-projects .table-scroll { max-height: none; }
+    .card, .stat { border-color: #ccc; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">AS</div>
+    <h1>Acrytech Solution<small>Project Timeline</small></h1>
+  </div>
+  <nav class="tabs" aria-label="Pages">
+    <a href="#projects" data-page="projects">Projects</a>
+    <a href="#gantt" data-page="gantt">Gantt Chart</a>
+    <a href="#team" data-page="team">Team</a>
+  </nav>
+  <div class="today-chip" id="todayChip"></div>
+</header>
+
+<main>
+  <div class="alerts" id="alerts" role="status"></div>
+  <!-- Projects -->
+  <div class="page" id="page-projects">
+    <div class="page-head">
+      <div>
+        <h2>Projects</h2>
+        <p>All POs, most urgent delivery on top. Click any cell to edit; changes save in this browser.</p>
+      </div>
+      <div class="actions">
+        <details class="menu" id="moreMenu">
+          <summary>More ▾</summary>
+          <div class="items">
+            <button id="importBtn">Import from Excel / CSV<small>Add projects from a .csv file</small></button>
+            <button id="restoreBtn">Restore backup<small>Load a backup .json file</small></button>
+            <button id="reset">Reset to sample data</button>
+          </div>
+        </details>
+        <button onclick="window.print()">Print</button>
+        <button id="exportCsv">Export CSV</button>
+        <button id="backupBtn">Backup</button>
+        <button class="primary" id="addRow">+ Add project</button>
+        <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+        <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="card flush">
+      <div class="table-scroll">
+        <table class="grid">
+          <thead>
+            <tr class="group">
+              <th class="sticky-1"></th>
+              <th class="sticky-2"></th>
+              <th colspan="2">Customer</th>
+              <th colspan="3" class="grp-start">Purchase order</th>
+              <th colspan="2" class="grp-start">Team</th>
+              <th colspan="3" class="grp-start">Manufacturing</th>
+              <th colspan="3" class="grp-start">Delivery</th>
+              <th colspan="2" class="grp-start"></th>
+            </tr>
+            <tr>
+              <th class="sticky-1">Sr no</th>
+              <th class="sticky-2">Company name</th>
+              <th>Contact person name</th>
+              <th>Contact no</th>
+              <th class="grp-start">PO number</th>
+              <th>PO date</th>
+              <th>PO amount (₹)</th>
+              <th class="grp-start">Team</th>
+              <th>Team leader</th>
+              <th class="grp-start">Production time (days)</th>
+              <th>Manufacturing start date</th>
+              <th>Manufacturing end date</th>
+              <th class="grp-start">Expected delivery date</th>
+              <th>Actual delivery</th>
+              <th>Project status</th>
+              <th class="grp-start">Remark</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Gantt -->
+  <div class="page" id="page-gantt">
+    <div class="page-head">
+      <div>
+        <h2>Gantt Chart</h2>
+        <p>Overdue and nearest deliveries on top. Red shows days past the expected delivery date.</p>
+      </div>
+      <div class="actions">
+        <button onclick="window.print()">Print</button>
+      </div>
+    </div>
+    <section class="card">
+      <div class="legend">
+        <span><i style="background:#3b6fd8"></i>Delivery (PO date → expected delivery)</span>
+        <span><i style="background:#2e9b5c"></i>Manufacturing (start → end)</span>
+        <span><i style="background:var(--late)"></i>Past expected delivery</span>
+        <span><i style="background:var(--accent);width:3px"></i>Expected delivery</span>
+        <span><i style="background:var(--ok);width:10px;border-radius:50%"></i>Delivered on time</span>
+        <span><i style="background:var(--late);width:10px;border-radius:50%"></i>Delivered late</span>
+        <span><i style="background:#f0a020;width:3px"></i>Today</span>
+      </div>
+      <div class="gantt" id="gantt"></div>
+    </section>
+  </div>
+
+  <!-- Team -->
+  <div class="page" id="page-team">
+    <div class="page-head">
+      <div>
+        <h2>Team</h2>
+        <p>Find which team can take a new PO first and the delivery date to promise the customer.</p>
+      </div>
+    </div>
+
+    <div class="team-grid">
+      <section class="card">
+        <h3>New PO</h3>
+        <p class="hint">Fill in the PO details. The answer updates as you type.</p>
+        <div class="calc">
+          <label class="wide">Company name<input type="text" id="cCompany" placeholder="Customer name"></label>
+          <label>PO date<input type="date" id="cPoDate"></label>
+          <label>Production time (days)<input type="number" id="cDays" min="1" value="5"></label>
+          <label>Dispatch / buffer days<input type="number" id="cBuffer" min="0" value="2"></label>
+          <label class="check"><input type="checkbox" id="cSkipSun" checked> Sunday holiday</label>
+        </div>
+        <div id="answer"></div>
+      </section>
+
+      <section class="card">
+        <h3>Delivery date by team</h3>
+        <p class="hint">Earliest delivery first. Click "Add with this team" to create the project.</p>
+        <div id="quotes"></div>
+      </section>
+    </div>
+
+    <section class="card section-gap">
+      <h3>Holidays</h3>
+      <p class="hint">Holidays are skipped when working out manufacturing and delivery dates, the same as Sundays.</p>
+      <div class="hol-form">
+        <label>Date<input type="date" id="holDate"></label>
+        <label>Holiday name<input type="text" id="holName" placeholder="e.g. Diwali"></label>
+        <button id="holAdd">Add holiday</button>
+      </div>
+      <div class="hol-list" id="holList"></div>
+    </section>
+
+    <section class="card section-gap">
+      <h3>Team availability</h3>
+      <p class="hint">A team is busy until its last manufacturing end date. Click a team name or leader name to change it.</p>
+      <div class="teams" id="teams"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const KEY = 'project-timeline-v1';
+const SAMPLE = [
+  { company: 'SFS', contact: '', phone: '', amount: '', poNo: '', poDate: '', mfgStart: '', mfgEnd: '', expected: '2026-12-20', prodDays: 4, actual: '2026-12-18', remark: '' },
+  { company: 'MATRIX', contact: '', phone: '', amount: '', poNo: '', poDate: '', mfgStart: '', mfgEnd: '', expected: '2026-12-25', prodDays: 10, actual: '2026-12-28', remark: '' },
+];
+const FIELDS = [
+  ['company', 'text'], ['contact', 'text'], ['phone', 'tel'], ['amount', 'number'], ['poNo', 'text'],
+  ['poDate', 'date'], ['mfgStart', 'date'], ['mfgEnd', 'date'], ['expected', 'date'], ['prodDays', 'number'], ['actual', 'date'],
+];
+
+const TEAM_KEY = 'project-timeline-teams-v1';
+const SET_KEY = 'project-timeline-settings-v1';
+const LEAD_KEY = 'project-timeline-leaders-v1';
+let data = load();
+let teams = (() => { try { const t = JSON.parse(localStorage.getItem(TEAM_KEY)); if (Array.isArray(t) && t.length) return t; } catch {} return Array.from({ length: 10 }, (_, i) => `Team ${i + 1}`); })();
+let leaders = (() => { try { return JSON.parse(localStorage.getItem(LEAD_KEY)) || {}; } catch { return {}; } })();
+const leaderOf = t => (t && leaders[t]) || '';
+const teamLabel = t => leaderOf(t) ? `${t} (${leaderOf(t)})` : t;
+const DEFAULT_SETTINGS = { buffer: 2, skipSun: true, holidays: [], lastBackup: '' };
+let settings = (() => { try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SET_KEY)) }; } catch { return { ...DEFAULT_SETTINGS }; } })();
+
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(d)) return d; } catch {}
+  return structuredClone(SAMPLE);
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); localStorage.setItem(TEAM_KEY, JSON.stringify(teams)); localStorage.setItem(SET_KEY, JSON.stringify(settings)); localStorage.setItem(LEAD_KEY, JSON.stringify(leaders)); }
+
+const DAY = 86400000;
+const toDate = s => s ? new Date(s + 'T00:00:00') : null;
+const today = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const fmt = d => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+const diffDays = (a, b) => Math.round((a - b) / DAY);
+const fmtY = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+// Next working day on or after d (skips Sunday when Sunday is a holiday)
+const isOff = d => (settings.skipSun && d.getDay() === 0) || settings.holidays.some(h => h.date === iso(d));
+const workDay = d => { let x = new Date(d); for (let i = 0; i < 400 && isOff(x); i++) x = addDays(x, 1); return x; };
+// Last day of manufacturing when starting on `start` and working `days` days (start counts as day 1)
+function mfgEndFrom(start, days) { let d = workDay(start); for (let i = 1; i < days; i++) d = workDay(addDays(d, 1)); return d; }
+function afterBuffer(d, n) { let x = d; for (let i = 0; i < n; i++) x = workDay(addDays(x, 1)); return x; }
+
+// Date a team can start new work: the day after its last manufacturing end, never before today
+function teamFree(team) {
+  let last = null, open = 0;
+  data.forEach(p => {
+    if (p.team !== team) return;
+    const m = mfgRange(p);
+    if (m && (!last || m[1] > last)) last = m[1];
+    if (m && m[1] >= today()) open++;
+  });
+  const free = last ? addDays(last, 1) : today();
+  return { free: free < today() ? today() : free, last, open };
+}
+
+function statusOf(p) {
+  const exp = toDate(p.expected), act = toDate(p.actual);
+  if (!exp) return { cls: 'pending', label: 'NO DATE', sub: '' };
+  if (act) {
+    const d = diffDays(act, exp);
+    return d <= 0
+      ? { cls: 'ontime', label: 'ON TIME', sub: d < 0 ? `${-d} day${d === -1 ? '' : 's'} early` : 'on the day' }
+      : { cls: 'late', label: 'LATE', sub: `${d} day${d === 1 ? '' : 's'} late` };
+  }
+  const left = diffDays(exp, today());
+  return left < 0
+    ? { cls: 'late', label: 'OVERDUE', sub: `${-left} day${left === -1 ? '' : 's'} past due` }
+    : { cls: 'pending', label: 'IN PROGRESS', sub: `${left} day${left === 1 ? '' : 's'} left` };
+}
+
+function mfgRange(p) {
+  const exp = toDate(p.expected), days = +p.prodDays || 0;
+  let s = toDate(p.mfgStart);
+  if (!s && exp && days) s = addDays(exp, -days);
+  if (!s) return null;
+  const e = toDate(p.mfgEnd) || (days ? addDays(s, days - 1) : exp);
+  return e ? [s, e] : null;
+}
+function delStart(p) {
+  const po = toDate(p.poDate), m = mfgRange(p);
+  return po || (m && m[0]) || toDate(p.expected);
+}
+function startOf(p) {
+  const mfg = toDate(p.mfgStart), exp = toDate(p.expected);
+  if (mfg) return mfg;
+  if (exp && +p.prodDays) return new Date(exp - p.prodDays * DAY);
+  return toDate(p.poDate) || exp;
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+
+// Shared order for Projects and Gantt: rows without an expected date (new, being filled in) first,
+// then not-yet-delivered by expected date (overdue and nearest on top), then delivered ones.
+function byUrgency(x, y) {
+  const rank = p => !toDate(p.expected) ? 0 : p.actual ? 2 : 1;
+  return (rank(x) - rank(y)) || ((toDate(x.expected) || 0) - (toDate(y.expected) || 0));
+}
+
+function renderTable() {
+  const tb = document.getElementById('rows');
+  const order = data.map((p, i) => i).sort((a, b) => byUrgency(data[a], data[b]));
+  tb.innerHTML = order.map((i, n) => {
+    const p = data[i];
+    const st = statusOf(p);
+    const type = k => (FIELDS.find(f => f[0] === k) || [k, 'text'])[1];
+    const cell = (k, cls = '') => { const t = type(k);
+      return `<td class="${cls}"><input type="${t}" data-i="${i}" data-k="${k}" value="${esc(p[k])}" ${t === 'number' ? 'min="0"' : ''} aria-label="${k}"></td>`; };
+    const opts = ['<option value="">—</option>'].concat(teams.map(t => `<option value="${esc(t)}" ${p.team === t ? 'selected' : ''}>${esc(t)}</option>`));
+    if (p.team && !teams.includes(p.team)) opts.push(`<option selected>${esc(p.team)}</option>`);
+    return `<tr>
+      <td class="num sticky-1">${n + 1}</td>${cell('company', 'co sticky-2')}
+      ${cell('contact')}${cell('phone')}
+      ${cell('poNo', 'grp-start')}${cell('poDate')}${cell('amount')}
+      <td class="grp-start"><select data-i="${i}" data-k="team" aria-label="team">${opts.join('')}</select></td><td class="lead">${esc(leaderOf(p.team)) || '—'}</td>
+      ${cell('prodDays', 'grp-start')}${cell('mfgStart')}${cell('mfgEnd')}
+      ${cell('expected', 'grp-start')}${cell('actual')}
+      <td class="status"><span class="pill ${st.cls}">${st.label}</span><span class="sub">${st.sub}</span></td>
+      ${cell('remark', 'grp-start')}
+      <td class="del"><button data-del="${i}" title="Delete row" aria-label="Delete row ${n + 1}">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderStats() {
+  const s = data.map(statusOf);
+  const count = l => s.filter(x => x.label === l).length;
+  const total = data.reduce((a, p) => a + (+p.amount || 0), 0);
+  const items = [
+    [data.length, 'Total projects'],
+    [count('ON TIME'), 'Delivered on time'],
+    [count('LATE'), 'Delivered late'],
+    [count('IN PROGRESS') + count('OVERDUE'), 'Open'],
+    ['₹' + total.toLocaleString('en-IN'), 'Total PO value'],
+  ];
+  document.getElementById('stats').innerHTML =
+    items.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+
+function dueOf(p) {
+  if (p.actual) return { cls: '', text: 'Delivered ' + fmt(toDate(p.actual)) };
+  const n = diffDays(toDate(p.expected), today());
+  if (n < 0) return { cls: 'over', text: `Overdue ${-n} day${n === -1 ? '' : 's'}` };
+  if (n === 0) return { cls: 'soon', text: 'Due today' };
+  return { cls: n <= 3 ? 'soon' : '', text: `Due in ${n} day${n === 1 ? '' : 's'}` };
+}
+
+function renderGantt() {
+  const g = document.getElementById('gantt');
+  // Not-yet-delivered projects first, nearest (or overdue) delivery date on top; delivered ones go to the bottom
+  const rows = data.filter(p => toDate(p.expected)).sort(byUrgency);
+  if (!rows.length) { g.innerHTML = '<div class="empty">Add an expected delivery date to see the timeline.</div>'; return; }
+
+  const pts = [today()];
+  rows.forEach(p => { const m = mfgRange(p); pts.push(delStart(p), toDate(p.expected)); if (m) pts.push(...m); if (p.actual) pts.push(toDate(p.actual)); });
+  let min = new Date(Math.min(...pts) - 2 * DAY), max = new Date(+Math.max(...pts) + 3 * DAY);
+  const span = max - min;
+  const pct = d => ((d - min) / span * 100).toFixed(2) + '%';
+
+  const stepDays = Math.max(1, Math.ceil(span / DAY / 14));
+  let ticks = '';
+  for (let t = new Date(min); t <= max; t = new Date(+t + stepDays * DAY)) ticks += `<div class="g-tick" style="left:${pct(t)}">${fmt(t)}</div>`;
+  const todayLine = `<div class="g-today" style="left:${pct(today())}"></div>`;
+
+  let html = `<div class="g-head"><div></div><div class="g-track">${ticks}</div></div>`;
+  rows.forEach(p => {
+    const st = statusOf(p), s = delStart(p), e = toDate(p.expected), a = toDate(p.actual), m = mfgRange(p);
+    const w = (x, y) => (Math.max(0, y - x) / span * 100).toFixed(2) + '%';
+    const late = (from, to) => { const n = diffDays(to, from); return `+${n} day${n === 1 ? '' : 's'}`; };
+    // Delivery line: blue up to the expected date, red for any days past it
+    let marks = `<div class="g-bar del" style="left:${pct(s)};width:${w(s, e)}" title="Delivery: ${fmt(s)} → ${fmt(e)}">Delivery</div>`;
+    const delEnd = a || (today() > e ? today() : null);
+    if (delEnd && delEnd > e) marks += `<div class="g-bar del over" style="left:${pct(e)};width:${w(e, delEnd)}" title="${a ? 'Delivered' : 'Not delivered yet'}: ${late(e, delEnd)} past expected ${fmt(e)}">${late(e, delEnd)}</div>`;
+    // Manufacturing line: green up to the expected date, red for any days past it
+    if (m) {
+      const okEnd = m[1] < e ? m[1] : e;
+      if (m[0] < okEnd) marks += `<div class="g-bar mfg" style="left:${pct(m[0])};width:${w(m[0], okEnd)}" title="Manufacturing: ${fmt(m[0])} → ${fmt(m[1])}">Manufacturing</div>`;
+      if (m[1] > e) { const rs = m[0] > e ? m[0] : e; marks += `<div class="g-bar mfg over" style="left:${pct(rs)};width:${w(rs, m[1])}" title="Manufacturing ends ${fmt(m[1])}: ${late(e, m[1])} past expected ${fmt(e)}">${late(e, m[1])}</div>`; }
+    }
+    marks += `<div class="g-mark exp" style="left:${pct(e)}" title="Expected ${fmt(e)}"><span class="g-dot" style="background:var(--accent)"></span></div>`;
+    if (a) marks += `<div class="g-mark act ${st.cls}" style="left:${pct(a)}" title="Actual ${fmt(a)}"><span class="g-dot" style="background:var(--${st.cls === 'ontime' ? 'ok' : 'late'})"></span></div>`;
+    html += `<div class="g-row"><div class="g-name" title="${esc(p.company)}">${esc(p.company) || '—'}${p.team ? `<small>${esc(teamLabel(p.team))}</small>` : ''}<small class="due ${dueOf(p).cls}">${dueOf(p).text}</small></div>
+      <div class="g-track">${ticks.replace(/>[^<]*</g, '><')}${todayLine}${marks}</div></div>`;
+  });
+  g.innerHTML = html;
+}
+
+function renderTeams() {
+  document.getElementById('teams').innerHTML = teams.map((t, i) => {
+    const f = teamFree(t);
+    const busy = f.free > today();
+    return `<div class="team">
+      <input data-team="${i}" value="${esc(t)}" aria-label="Team name">
+      <input class="lead" data-lead="${i}" value="${esc(leaderOf(t))}" placeholder="Add team leader name" aria-label="Team leader name for ${esc(t)}">
+      <div class="when">${busy ? `<span class="busy">Busy till ${fmt(f.last)}</span>` : '<span class="free">Free now</span>'}</div>
+      <span class="sub">${busy ? `Can start new work ${fmt(f.free)}` : 'Can start new work today'} · ${f.open} open project${f.open === 1 ? '' : 's'}</span>
+    </div>`;
+  }).join('');
+}
+
+let quotes = [];
+function renderAnswer() {
+  const days = Math.max(1, +document.getElementById('cDays').value || 0);
+  const po = toDate(document.getElementById('cPoDate').value) || today();
+  const buffer = Math.max(0, +document.getElementById('cBuffer').value || 0);
+  quotes = teams.map(t => {
+    const f = teamFree(t);
+    const start = workDay(f.free > po ? f.free : po);
+    const end = mfgEndFrom(start, days);
+    return { team: t, start, end, delivery: afterBuffer(end, buffer), busyTill: f.last && f.free > today() ? f.last : null };
+  }).sort((a, b) => a.delivery - b.delivery || a.start - b.start);
+  const best = quotes[0];
+  const rows = quotes.map((q, i) => `<tr class="${i === 0 ? 'best' : ''}">
+      <td>${esc(q.team)}${i === 0 ? ' ★' : ''}${leaderOf(q.team) ? ` <span class="leadname">· ${esc(leaderOf(q.team))}</span>` : ''}</td>
+      <td>${q.busyTill ? 'Busy till ' + fmt(q.busyTill) : 'Free'}</td>
+      <td>${fmt(q.start)}</td><td>${fmt(q.end)}</td><td>${fmtY(q.delivery)}</td>
+      <td><button data-assign="${i}">Add with this team</button></td></tr>`).join('');
+  document.getElementById('answer').innerHTML = `
+    <div class="answer">
+      <span class="label">Delivery date to give the customer</span>
+      <b class="big">${fmtY(best.delivery)}</b>
+      with <b>${esc(teamLabel(best.team))}</b>
+      <div class="why">Manufacturing ${fmt(best.start)} → ${fmt(best.end)} (${days} working day${days === 1 ? '' : 's'}${settings.skipSun ? ', Sundays off' : ''}${settings.holidays.length ? ', holidays skipped' : ''}), then ${buffer} day${buffer === 1 ? '' : 's'} for dispatch / buffer.</div>
+    </div>`;
+  document.getElementById('quotes').innerHTML = `
+    <div class="table-scroll"><table class="mini">
+      <thead><tr><th>Team</th><th>Current work</th><th>Mfg start</th><th>Mfg end</th><th>Delivery date</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function renderHolidays() {
+  const list = [...settings.holidays].sort((a, b) => a.date.localeCompare(b.date));
+  document.getElementById('holList').innerHTML = list.length
+    ? list.map(h => `<span class="hol ${toDate(h.date) < today() ? 'past' : ''}">${fmtY(toDate(h.date))}${h.name ? ' · ' + esc(h.name) : ''}
+        <button data-hol="${h.date}" aria-label="Remove holiday ${fmt(toDate(h.date))}" title="Remove">✕</button></span>`).join('')
+    : '<span class="hint" style="margin:0">No holidays added yet.</span>';
+}
+
+function renderAlerts() {
+  const open = data.filter(p => toDate(p.expected) && !p.actual);
+  const overdue = open.filter(p => toDate(p.expected) < today()).sort(byUrgency);
+  const soon = open.filter(p => { const n = diffDays(toDate(p.expected), today()); return n >= 0 && n <= 3; }).sort(byUrgency);
+  const free = teams.filter(t => teamFree(t).free <= today());
+  const names = arr => arr.map(p => `${esc(p.company || 'No name')} (${fmt(toDate(p.expected))})`).join(', ');
+  const out = [];
+  if (overdue.length) out.push(`<div class="alert red"><b>${overdue.length} overdue</b><span class="names" title="${names(overdue)}">${names(overdue)}</span></div>`);
+  if (soon.length) out.push(`<div class="alert amber"><b>${soon.length} due in next 3 days</b><span class="names" title="${names(soon)}">${names(soon)}</span></div>`);
+  if (!overdue.length && !soon.length) out.push('<div class="alert green"><b>No overdue or urgent deliveries</b></div>');
+  out.push(`<div class="alert ${free.length ? 'green' : 'grey'}"><b>${free.length} of ${teams.length} teams free now</b>${free.length && free.length < teams.length ? `<span class="names">${free.map(t => esc(teamLabel(t))).join(', ')}</span>` : ''}</div>`);
+  const last = toDate(settings.lastBackup);
+  if (!last || diffDays(today(), last) >= 7)
+    out.push(`<div class="alert grey">${last ? `Last backup ${fmt(last)}` : 'No backup taken yet'}<button data-act="backup">Backup now</button></div>`);
+  document.getElementById('alerts').innerHTML = out.join('');
+}
+
+function render() { renderTable(); renderStats(); renderGantt(); renderTeams(); renderAnswer(); renderHolidays(); renderAlerts(); }
+
+document.getElementById('rows').addEventListener('change', e => {
+  const { i, k } = e.target.dataset;
+  if (i === undefined) return;
+  data[i][k] = e.target.type === 'number' ? (e.target.value === '' ? '' : +e.target.value) : e.target.value;
+  save(); render();
+});
+document.getElementById('rows').addEventListener('click', e => {
+  const i = e.target.dataset.del;
+  if (i === undefined) return;
+  const name = data[i].company || 'this row';
+  if (confirm(`Delete project "${name}"?`)) { data.splice(i, 1); save(); render(); }
+});
+document.getElementById('teams').addEventListener('change', e => {
+  const li = e.target.dataset.lead;
+  if (li !== undefined) {
+    const v = e.target.value.trim();
+    if (v) leaders[teams[li]] = v; else delete leaders[teams[li]];
+    save(); render(); return;
+  }
+  const i = e.target.dataset.team;
+  if (i === undefined) return;
+  const old = teams[i], name = e.target.value.trim() || old;
+  if (name !== old && teams.includes(name)) { alert(`There is already a team called "${name}".`); render(); return; }
+  teams[i] = name;
+  if (name !== old && leaders[old] !== undefined) { leaders[name] = leaders[old]; delete leaders[old]; }
+  data.forEach(p => { if (p.team === old) p.team = name; });
+  save(); render();
+});
+['cDays', 'cPoDate', 'cBuffer', 'cSkipSun'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+  settings.buffer = +document.getElementById('cBuffer').value || 0;
+  settings.skipSun = document.getElementById('cSkipSun').checked;
+  save(); renderAnswer();
+}));
+document.getElementById('quotes').addEventListener('click', e => {
+  const i = e.target.dataset.assign;
+  if (i === undefined) return;
+  const q = quotes[i];
+  const company = document.getElementById('cCompany').value.trim();
+  data.push({ company, team: q.team, contact: '', phone: '', amount: '', poNo: '',
+    poDate: document.getElementById('cPoDate').value || iso(today()),
+    mfgStart: iso(q.start), mfgEnd: iso(q.end), expected: iso(q.delivery),
+    prodDays: Math.max(1, +document.getElementById('cDays').value || 0), actual: '', remark: '' });
+  document.getElementById('cCompany').value = '';
+  save(); render();
+  const input = document.querySelector(`input[data-i="${data.length - 1}"][data-k="company"]`);
+  showPage('projects');
+  input.scrollIntoView({ block: 'center' }); input.focus();
+});
+document.getElementById('cPoDate').value = iso(today());
+function syncCalcInputs() {
+  document.getElementById('cBuffer').value = settings.buffer;
+  document.getElementById('cSkipSun').checked = settings.skipSun;
+}
+syncCalcInputs();
+
+document.getElementById('addRow').onclick = () => {
+  showPage('projects');
+  data.push({ company: '', team: '', contact: '', phone: '', amount: '', poNo: '', poDate: '', mfgStart: '', mfgEnd: '', expected: '', prodDays: '', actual: '', remark: '' });
+  save(); render();
+  document.querySelector(`input[data-i="${data.length - 1}"][data-k="company"]`).focus();
+};
+document.getElementById('reset').onclick = () => {
+  closeMenu();
+  if (confirm('Replace all rows with the sample data?')) { data = structuredClone(SAMPLE); save(); render(); }
+};
+document.getElementById('exportCsv').onclick = () => {
+  const head = ['Sr no','Company name','Contact person name','Contact no','PO number','PO date','PO amount','Team','Team leader','Production time (days)','Manufacturing start date','Manufacturing end date','Expected delivery date','Actual delivery','Project status','Remark'];
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [head.map(q).join(',')].concat([...data].sort(byUrgency).map((p, i) =>
+    [i + 1, p.company, p.contact, p.phone, p.poNo, p.poDate, p.amount, p.team, leaderOf(p.team), p.prodDays, p.mfgStart, p.mfgEnd, p.expected, p.actual, statusOf(p).label, p.remark].map(q).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = 'acrytech-projects.csv'; a.click();
+};
+
+// ----- Backup / restore -----
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function backup() {
+  settings.lastBackup = iso(today());
+  save();
+  download(`acrytech-backup-${iso(today())}.json`,
+    JSON.stringify({ app: 'acrytech-project-timeline', version: 1, savedAt: new Date().toISOString(), data, teams, leaders, settings }, null, 2),
+    'application/json');
+  renderAlerts();
+}
+document.getElementById('backupBtn').onclick = backup;
+document.getElementById('alerts').addEventListener('click', e => { if (e.target.dataset.act === 'backup') backup(); });
+const closeMenu = () => document.getElementById('moreMenu').removeAttribute('open');
+document.getElementById('restoreBtn').onclick = () => { closeMenu(); document.getElementById('restoreFile').click(); };
+document.getElementById('restoreFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  let b;
+  try { b = JSON.parse(await file.text()); } catch { alert('This file could not be read. Choose a backup .json file made with the Backup button.'); return; }
+  if (!b || b.app !== 'acrytech-project-timeline' || !Array.isArray(b.data)) { alert('This is not an Acrytech backup file. Choose a file made with the Backup button.'); return; }
+  const when = b.savedAt ? new Date(b.savedAt).toLocaleString('en-GB') : 'unknown date';
+  if (!confirm(`Restore backup from ${when}?\n\nThis replaces your current ${data.length} projects with ${b.data.length} projects from the backup.`)) return;
+  data = b.data;
+  if (Array.isArray(b.teams) && b.teams.length) teams = b.teams;
+  leaders = b.leaders || {};
+  settings = { ...DEFAULT_SETTINGS, ...(b.settings || {}) };
+  save(); syncCalcInputs(); render();
+  alert(`Restored ${data.length} projects.`);
+};
+
+// ----- Import from CSV (Excel: File → Save As → CSV) -----
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.map(r => r.map(v => v.trim()));
+}
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11 };
+function parseDateText(v) {
+  v = String(v || '').trim();
+  if (!v) return '';
+  let m, y = today().getFullYear();
+  const yr = t => !t ? y : t.length === 2 ? 2000 + +t : +t;
+  const ok = (yy, mm, dd) => { const d = new Date(yy, mm, dd); return d.getMonth() === mm && d.getDate() === dd ? iso(d) : ''; };
+  if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return ok(+m[1], m[2] - 1, +m[3]);
+  if ((m = v.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{2,4})$/))) return ok(yr(m[3]), m[2] - 1, +m[1]);
+  const mon = t => MONTHS[t.toLowerCase().slice(0, 3)];
+  if ((m = v.match(/^(\d{1,2})[-/. ]?([a-z]{3,})[-/., ]*(\d{2,4})?$/i)) && mon(m[2]) !== undefined) return ok(yr(m[3]), mon(m[2]), +m[1]);
+  if ((m = v.match(/^([a-z]{3,})[-/. ](\d{1,2}),?[-/. ]*(\d{2,4})?$/i)) && mon(m[1]) !== undefined) return ok(yr(m[3]), mon(m[1]), +m[2]);
+  if (/^\d{5}$/.test(v)) return iso(addDays(new Date(1899, 11, 30), +v)); // Excel date number
+  return '';
+}
+const COLUMN_MATCH = [
+  ['mfgStart', h => /(manufact|mfg)/.test(h) && h.includes('start')],
+  ['mfgEnd', h => /(manufact|mfg)/.test(h) && h.includes('end')],
+  ['leader', h => h.includes('leader')],
+  ['team', h => h.includes('team')],
+  ['company', h => h.includes('company') || h.includes('customer') || h.includes('client')],
+  ['contact', h => h.includes('contactperson') || h.includes('contactname')],
+  ['phone', h => h.includes('contactno') || h.includes('phone') || h.includes('mobile') || h.includes('contactnumber')],
+  ['amount', h => h.includes('amount') || h.includes('value')],
+  ['poNo', h => h.includes('ponumber') || h === 'pono' || h.includes('ponum')],
+  ['poDate', h => h.includes('podate')],
+  ['expected', h => h.includes('expected')],
+  ['prodDays', h => h.includes('production')],
+  ['actual', h => h.includes('actual')],
+  ['remark', h => h.includes('remark') || h.includes('note')],
+];
+document.getElementById('importBtn').onclick = () => { closeMenu(); document.getElementById('importFile').click(); };
+document.getElementById('importFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  if (!/\.csv$/i.test(file.name)) { alert('Please save your Excel sheet as CSV first:\nIn Excel choose File → Save As → "CSV (Comma delimited)", then import that file.'); return; }
+  const rows = parseCsv(await file.text()).filter(r => r.some(v => v));
+  const hi = rows.findIndex(r => r.some(v => /company|customer|client/i.test(v)));
+  if (hi < 0) { alert('Could not find a header row with a "Company name" column in this file.'); return; }
+  const norm = h => h.toLowerCase().replace(/[^a-z]/g, '');
+  const colOf = {};
+  rows[hi].forEach((h, ci) => { const n = norm(h); const hit = COLUMN_MATCH.find(([k, test]) => colOf[k] === undefined && test(n)); if (hit) colOf[hit[0]] = ci; });
+  const dateKeys = ['poDate', 'mfgStart', 'mfgEnd', 'expected', 'actual'];
+  const key = p => [p.company, p.poNo, p.expected].join('|').toLowerCase();
+  const have = new Set(data.map(key));
+  const added = []; let dup = 0, badDates = 0;
+  rows.slice(hi + 1).forEach(r => {
+    const get = k => colOf[k] === undefined ? '' : (r[colOf[k]] || '');
+    if (!get('company')) return;
+    const p = { company: get('company'), team: get('team'), contact: get('contact'), phone: get('phone'),
+      amount: get('amount') ? +get('amount').replace(/[^\d.]/g, '') || '' : '', poNo: get('poNo'),
+      prodDays: get('prodDays') ? parseInt(get('prodDays'), 10) || '' : '', remark: get('remark') };
+    dateKeys.forEach(k => { const raw = get(k); p[k] = parseDateText(raw); if (raw && !p[k]) badDates++; });
+    if (p.team && get('leader') && !leaders[p.team]) leaders[p.team] = get('leader');
+    if (have.has(key(p))) { dup++; return; }
+    have.add(key(p)); added.push(p);
+  });
+  if (!added.length) { alert(dup ? `Nothing new to import: all ${dup} projects are already in the list.` : 'No projects found in this file.'); return; }
+  const notes = [dup && `${dup} already in the list will be skipped`, badDates && `${badDates} date${badDates === 1 ? '' : 's'} could not be read and will be left empty`].filter(Boolean);
+  if (!confirm(`Add ${added.length} project${added.length === 1 ? '' : 's'} from ${file.name}?${notes.length ? '\n\nNote: ' + notes.join('; ') + '.' : ''}`)) return;
+  data.push(...added);
+  save(); render(); showPage('projects');
+};
+
+// ----- Holidays -----
+document.getElementById('holAdd').onclick = () => {
+  const d = document.getElementById('holDate').value, name = document.getElementById('holName').value.trim();
+  if (!d) { document.getElementById('holDate').focus(); return; }
+  settings.holidays = settings.holidays.filter(h => h.date !== d).concat({ date: d, name });
+  document.getElementById('holDate').value = ''; document.getElementById('holName').value = '';
+  save(); render();
+};
+document.getElementById('holName').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('holAdd').click(); });
+document.getElementById('holList').addEventListener('click', e => {
+  const d = e.target.dataset.hol;
+  if (!d) return;
+  settings.holidays = settings.holidays.filter(h => h.date !== d);
+  save(); render();
+});
+document.addEventListener('click', e => { const m = document.getElementById('moreMenu'); if (m.open && !m.contains(e.target)) closeMenu(); });
+
+function showPage(name) {
+  if (!document.getElementById('page-' + name)) name = 'projects';
+  document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === 'page-' + name));
+  document.querySelectorAll('.tabs a').forEach(a => {
+    const on = a.dataset.page === name;
+    a.classList.toggle('active', on);
+    a.setAttribute('aria-current', on ? 'page' : 'false');
+  });
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+}
+window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+
+document.getElementById('todayChip').textContent = 'Today: ' + fmtY(today());
+render();
+showPage(location.hash.slice(1) || 'projects');
+</script>
+</body>
+</html>
